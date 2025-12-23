@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en" dir="auto" data-theme="auto">
+
+<head><meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta name="robots" content="index, follow">
+<title> Xử lý đa luồng (Multithreading) trong Server | ❉Anh Thi BLOG❉</title>
+<meta name="keywords" content="">
+<meta name="description" content="1. Tại sao Server cần Đa luồng?
+Trong lập trình mạng, nếu Server chỉ chạy đơn luồng, nó sẽ bị &ldquo;nghẽn&rdquo; (blocking). Khi một Client đang kết nối và gửi dữ liệu, các Client khác muốn kết nối vào sẽ phải xếp hàng đợi.
+Để giải quyết vấn đề này, chúng ta sử dụng Multithreading để mỗi khi có một khách hàng mới, Server sẽ cử ra một &ldquo;người phục vụ&rdquo; (Thread) riêng cho khách hàng đó.">
+<meta name="author" content="">
+<link rel="canonical" href="https://github.com/Coldcheese11/Blog-Code.git/posts/bai-3-multithreading-socket/">
+<link crossorigin="anonymous" href="/Coldcheese11/Blog-Code.git/assets/css/stylesheet.fd5566c526ae48aadabd950798a2dc3568536401560eae5caac3765a42a9e7b5.css" integrity="sha256-/VVmxSauSKravZUHmKLcNWhTZAFWDq5cqsN2WkKp57U=" rel="preload stylesheet" as="style">
+<link rel="icon" href="https://github.com/icon.png">
+<link rel="icon" type="image/png" sizes="16x16" href="https://github.com/icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="https://github.com/icon.png">
+<link rel="apple-touch-icon" href="https://github.com/icon.png">
+<link rel="mask-icon" href="https://github.com/Coldcheese11/Blog-Code.git/safari-pinned-tab.svg">
+<meta name="theme-color" content="#2e2e33">
+<meta name="msapplication-TileColor" content="#2e2e33">
+<link rel="alternate" hreflang="en" href="https://github.com/Coldcheese11/Blog-Code.git/posts/bai-3-multithreading-socket/">
+<noscript>
+    <style>
+        #theme-toggle,
+        .top-link {
+            display: none;
+        }
+
+    </style>
+    <style>
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --theme: rgb(29, 30, 32);
+                --entry: rgb(46, 46, 51);
+                --primary: rgb(218, 218, 219);
+                --secondary: rgb(155, 156, 157);
+                --tertiary: rgb(65, 66, 68);
+                --content: rgb(196, 196, 197);
+                --code-block-bg: rgb(46, 46, 51);
+                --code-bg: rgb(55, 56, 62);
+                --border: rgb(51, 51, 51);
+                color-scheme: dark;
+            }
+
+            .list {
+                background: var(--theme);
+            }
+
+            .toc {
+                background: var(--entry);
+            }
+        }
+
+        @media (prefers-color-scheme: light) {
+            .list::-webkit-scrollbar-thumb {
+                border-color: var(--code-bg);
+            }
+        }
+
+    </style>
+</noscript>
+<script>
+    if (localStorage.getItem("pref-theme") === "dark") {
+        document.querySelector("html").dataset.theme = 'dark';
+    } else if (localStorage.getItem("pref-theme") === "light") {
+       document.querySelector("html").dataset.theme = 'light';
+    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.querySelector("html").dataset.theme = 'dark';
+    } else {
+        document.querySelector("html").dataset.theme = 'light';
+    }
+
+</script><meta property="og:url" content="https://github.com/Coldcheese11/Blog-Code.git/posts/bai-3-multithreading-socket/">
+  <meta property="og:site_name" content="❉Anh Thi BLOG❉">
+  <meta property="og:title" content=" Xử lý đa luồng (Multithreading) trong Server">
+  <meta property="og:description" content="1. Tại sao Server cần Đa luồng? Trong lập trình mạng, nếu Server chỉ chạy đơn luồng, nó sẽ bị “nghẽn” (blocking). Khi một Client đang kết nối và gửi dữ liệu, các Client khác muốn kết nối vào sẽ phải xếp hàng đợi.
+Để giải quyết vấn đề này, chúng ta sử dụng Multithreading để mỗi khi có một khách hàng mới, Server sẽ cử ra một “người phục vụ” (Thread) riêng cho khách hàng đó.">
+  <meta property="og:locale" content="vi">
+  <meta property="og:type" content="article">
+    <meta property="article:section" content="posts">
+    <meta property="article:published_time" content="2025-12-19T00:00:00+00:00">
+    <meta property="article:modified_time" content="2025-12-19T00:00:00+00:00">
+    <meta property="og:image" content="https://github.com/anh3.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://github.com/anh3.png">
+<meta name="twitter:title" content=" Xử lý đa luồng (Multithreading) trong Server">
+<meta name="twitter:description" content="1. Tại sao Server cần Đa luồng?
+Trong lập trình mạng, nếu Server chỉ chạy đơn luồng, nó sẽ bị &ldquo;nghẽn&rdquo; (blocking). Khi một Client đang kết nối và gửi dữ liệu, các Client khác muốn kết nối vào sẽ phải xếp hàng đợi.
+Để giải quyết vấn đề này, chúng ta sử dụng Multithreading để mỗi khi có một khách hàng mới, Server sẽ cử ra một &ldquo;người phục vụ&rdquo; (Thread) riêng cho khách hàng đó.">
+
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position":  1 ,
+      "name": "Các bài viết gần đây",
+      "item": "https://github.com/Coldcheese11/Blog-Code.git/posts/"
+    }, 
+    {
+      "@type": "ListItem",
+      "position":  2 ,
+      "name": " Xử lý đa luồng (Multithreading) trong Server",
+      "item": "https://github.com/Coldcheese11/Blog-Code.git/posts/bai-3-multithreading-socket/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": " Xử lý đa luồng (Multithreading) trong Server",
+  "name": " Xử lý đa luồng (Multithreading) trong Server",
+  "description": "1. Tại sao Server cần Đa luồng? Trong lập trình mạng, nếu Server chỉ chạy đơn luồng, nó sẽ bị \u0026ldquo;nghẽn\u0026rdquo; (blocking). Khi một Client đang kết nối và gửi dữ liệu, các Client khác muốn kết nối vào sẽ phải xếp hàng đợi.\nĐể giải quyết vấn đề này, chúng ta sử dụng Multithreading để mỗi khi có một khách hàng mới, Server sẽ cử ra một \u0026ldquo;người phục vụ\u0026rdquo; (Thread) riêng cho khách hàng đó.\n",
+  "keywords": [
+    
+  ],
+  "articleBody": "1. Tại sao Server cần Đa luồng? Trong lập trình mạng, nếu Server chỉ chạy đơn luồng, nó sẽ bị “nghẽn” (blocking). Khi một Client đang kết nối và gửi dữ liệu, các Client khác muốn kết nối vào sẽ phải xếp hàng đợi.\nĐể giải quyết vấn đề này, chúng ta sử dụng Multithreading để mỗi khi có một khách hàng mới, Server sẽ cử ra một “người phục vụ” (Thread) riêng cho khách hàng đó.\n2. Cấu trúc mã nguồn Server đa luồng (Java) Dưới đây là cách triển khai một Server có thể phục vụ nhiều người cùng lúc:\nimport java.io.*; import java.net.*; public class MultiThreadedServer { public static void main(String[] args) { try (ServerSocket serverSocket = new ServerSocket(8888)) { System.out.println(\"Server đa luồng đang chạy tại cổng 8888...\"); while (true) { Socket socket = serverSocket.accept(); System.out.println(\"Có Client mới kết nối: \" + socket.getInetAddress()); // Tạo một Thread mới cho mỗi Client new Thread(new ClientHandler(socket)).start(); } } catch (IOException e) { e.printStackTrace(); } } } // Lớp xử lý riêng cho từng Client class ClientHandler implements Runnable { private Socket socket; public ClientHandler(Socket socket) { this.socket = socket; } @Override public void run() { try { // Xử lý đọc/ghi dữ liệu ở đây System.out.println(\"Đang xử lý Client trong luồng: \" + Thread.currentThread().getName()); socket.close(); } catch (IOException e) { e.printStackTrace(); } } } Thay vì tạo Thread mới liên tục gây tốn tài nguyên (overhead), các hệ thống lớn thường dùng ExecutorService. Điều này giúp kiểm soát số lượng luồng tối đa chạy cùng lúc, tránh việc máy chủ bị treo do quá tải CPU khi có hàng nghìn Client truy cập đồng thời. ",
+  "wordCount" : "276",
+  "inLanguage": "en",
+  "image":"https://github.com/anh3.png","datePublished": "2025-12-19T00:00:00Z",
+  "dateModified": "2025-12-19T00:00:00Z",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://github.com/Coldcheese11/Blog-Code.git/posts/bai-3-multithreading-socket/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "❉Anh Thi BLOG❉",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://github.com/icon.png"
+    }
+  }
+}
+</script>
+</head>
+<body id="top">
+    <header class="header">
+    <nav class="nav">
+        <div class="logo">
+            <a href="https://github.com/Coldcheese11/Blog-Code.git/" accesskey="h" title="❉Anh Thi BLOG❉ (Alt + H)">❉Anh Thi BLOG❉</a>
+            <div class="logo-switches">
+                <button id="theme-toggle" accesskey="t" title="(Alt + T)" aria-label="Toggle theme">
+                    <svg id="moon" xmlns="http://www.w3.org/2000/svg" width="24" height="18" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg id="sun" xmlns="http://www.w3.org/2000/svg" width="24" height="18" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <ul id="menu">
+            <li>
+                <a href="https://github.com/Coldcheese11/Blog-Code.git/posts/" title="Bài viết">
+                    <span>Bài viết</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://github.com/Coldcheese11/Blog-Code.git/about/" title="Giới thiệu">
+                    <span>Giới thiệu</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://github.com/Coldcheese11/Blog-Code.git/cong-nghe-xin/" title="Công nghệ xịn">
+                    <span>Công nghệ xịn</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://github.com/Coldcheese11/Blog-Code.git/tags/" title="🏷️ Chủ đề">
+                    <span>🏷️ Chủ đề</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+</header>
+<main class="main">
+
+<article class="post-single">
+  <header class="post-header">
+    
+    <h1 class="post-title entry-hint-parent">
+       Xử lý đa luồng (Multithreading) trong Server
+    </h1>
+    <div class="post-meta"><span title='2025-12-19 00:00:00 +0000 UTC'>December 19, 2025</span>
+
+</div>
+  </header> 
+<figure class="entry-cover">
+        <img loading="eager" src="https://github.com/anh3.png" alt="Mô hình kết nối TCP">
+        <figcaption>Mô hình Client-Server cơ bản</figcaption>
+</figure>
+  <div class="post-content"><h3 id="1-tại-sao-server-cần-đa-luồng">1. Tại sao Server cần Đa luồng?<a hidden class="anchor" aria-hidden="true" href="#1-tại-sao-server-cần-đa-luồng">#</a></h3>
+<p>Trong lập trình mạng, nếu Server chỉ chạy đơn luồng, nó sẽ bị &ldquo;nghẽn&rdquo; (blocking). Khi một Client đang kết nối và gửi dữ liệu, các Client khác muốn kết nối vào sẽ phải xếp hàng đợi.</p>
+<p>Để giải quyết vấn đề này, chúng ta sử dụng <strong>Multithreading</strong> để mỗi khi có một khách hàng mới, Server sẽ cử ra một &ldquo;người phục vụ&rdquo; (Thread) riêng cho khách hàng đó.</p>
+<h3 id="2-cấu-trúc-mã-nguồn-server-đa-luồng-java">2. Cấu trúc mã nguồn Server đa luồng (Java)<a hidden class="anchor" aria-hidden="true" href="#2-cấu-trúc-mã-nguồn-server-đa-luồng-java">#</a></h3>
+<p>Dưới đây là cách triển khai một Server có thể phục vụ nhiều người cùng lúc:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-java" data-lang="java"><span style="display:flex;"><span><span style="color:#f92672">import</span> java.io.*;
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> java.net.*;
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">public</span> <span style="color:#66d9ef">class</span> <span style="color:#a6e22e">MultiThreadedServer</span> {
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">public</span> <span style="color:#66d9ef">static</span> <span style="color:#66d9ef">void</span> <span style="color:#a6e22e">main</span>(String<span style="color:#f92672">[]</span> args) {
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">try</span> (ServerSocket serverSocket <span style="color:#f92672">=</span> <span style="color:#66d9ef">new</span> ServerSocket(8888)) {
+</span></span><span style="display:flex;"><span>            System.<span style="color:#a6e22e">out</span>.<span style="color:#a6e22e">println</span>(<span style="color:#e6db74">&#34;Server đa luồng đang chạy tại cổng 8888...&#34;</span>);
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>            <span style="color:#66d9ef">while</span> (<span style="color:#66d9ef">true</span>) {
+</span></span><span style="display:flex;"><span>                Socket socket <span style="color:#f92672">=</span> serverSocket.<span style="color:#a6e22e">accept</span>();
+</span></span><span style="display:flex;"><span>                System.<span style="color:#a6e22e">out</span>.<span style="color:#a6e22e">println</span>(<span style="color:#e6db74">&#34;Có Client mới kết nối: &#34;</span> <span style="color:#f92672">+</span> socket.<span style="color:#a6e22e">getInetAddress</span>());
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>                <span style="color:#75715e">// Tạo một Thread mới cho mỗi Client</span>
+</span></span><span style="display:flex;"><span>                <span style="color:#66d9ef">new</span> Thread(<span style="color:#66d9ef">new</span> ClientHandler(socket)).<span style="color:#a6e22e">start</span>();
+</span></span><span style="display:flex;"><span>            }
+</span></span><span style="display:flex;"><span>        } <span style="color:#66d9ef">catch</span> (IOException e) {
+</span></span><span style="display:flex;"><span>            e.<span style="color:#a6e22e">printStackTrace</span>();
+</span></span><span style="display:flex;"><span>        }
+</span></span><span style="display:flex;"><span>    }
+</span></span><span style="display:flex;"><span>}
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e">// Lớp xử lý riêng cho từng Client</span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">class</span> <span style="color:#a6e22e">ClientHandler</span> <span style="color:#66d9ef">implements</span> Runnable {
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">private</span> Socket socket;
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">public</span> <span style="color:#a6e22e">ClientHandler</span>(Socket socket) {
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">this</span>.<span style="color:#a6e22e">socket</span> <span style="color:#f92672">=</span> socket;
+</span></span><span style="display:flex;"><span>    }
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#a6e22e">@Override</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">public</span> <span style="color:#66d9ef">void</span> <span style="color:#a6e22e">run</span>() {
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">try</span> {
+</span></span><span style="display:flex;"><span>            <span style="color:#75715e">// Xử lý đọc/ghi dữ liệu ở đây</span>
+</span></span><span style="display:flex;"><span>            System.<span style="color:#a6e22e">out</span>.<span style="color:#a6e22e">println</span>(<span style="color:#e6db74">&#34;Đang xử lý Client trong luồng: &#34;</span> <span style="color:#f92672">+</span> Thread.<span style="color:#a6e22e">currentThread</span>().<span style="color:#a6e22e">getName</span>());
+</span></span><span style="display:flex;"><span>            socket.<span style="color:#a6e22e">close</span>();
+</span></span><span style="display:flex;"><span>        } <span style="color:#66d9ef">catch</span> (IOException e) {
+</span></span><span style="display:flex;"><span>            e.<span style="color:#a6e22e">printStackTrace</span>();
+</span></span><span style="display:flex;"><span>        }
+</span></span><span style="display:flex;"><span>    }
+</span></span><span style="display:flex;"><span>}
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>Thay vì tạo Thread mới liên tục gây tốn tài <span style="color:#a6e22e">nguyên</span> (overhead), các hệ thống lớn thường dùng ExecutorService. Điều này giúp kiểm soát số lượng luồng tối đa chạy cùng lúc, tránh việc máy chủ bị treo <span style="color:#66d9ef">do</span> quá tải CPU khi có hàng nghìn Client truy cập đồng thời.
+</span></span></code></pre></div>
+
+  </div>
+
+  <footer class="post-footer">
+    <ul class="post-tags">
+    </ul>
+  </footer>
+</article>
+    </main>
+    
+<footer class="footer">
+        <span>&copy; 2025 <a href="https://github.com/Coldcheese11/Blog-Code.git/">❉Anh Thi BLOG❉</a></span> · 
+
+    <span>
+        Powered by
+        <a href="https://gohugo.io/" rel="noopener noreferrer" target="_blank">Hugo</a> &
+        <a href="https://github.com/adityatelange/hugo-PaperMod/" rel="noopener" target="_blank">PaperMod</a>
+    </span>
+</footer>
+<a href="#top" aria-label="go to top" title="Go to Top (Alt + G)" class="top-link" id="top-link" accesskey="g">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 6" fill="currentColor">
+        <path d="M12 6H0l6-6z" />
+    </svg>
+</a><div id="clock-widget" style="
+    position: fixed; 
+    bottom: 20px; 
+    left: 20px; 
+    background: rgba(29, 30, 32, 0.9); 
+    color: #fff; 
+    padding: 10px 15px; 
+    border-radius: 12px; 
+    font-family: 'Courier New', monospace; 
+    z-index: 9999; 
+    border: 1px solid #3b82f6; 
+    box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
+    backdrop-filter: blur(5px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: all 0.3s ease;
+">
+    <div id="live-time" style="font-size: 1.5rem; font-weight: bold; color: #60a5fa; text-shadow: 0 0 5px #60a5fa;">00:00:00</div>
+    <div id="live-date" style="font-size: 0.8rem; color: #9ca3af; margin-top: 2px;">Đang tải...</div>
+</div>
+
+<script>
+    function updateClock() {
+        const now = new Date();
+        const timeOptions = { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' };
+        const dateOptions = { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' };
+        
+        document.getElementById('live-time').innerText = now.toLocaleTimeString('vi-VN', timeOptions);
+        document.getElementById('live-date').innerText = now.toLocaleDateString('vi-VN', dateOptions);
+    }
+    setInterval(updateClock, 1000); 
+    updateClock(); 
+</script>
+
+<script>
+
+const textElement = document.querySelector('.entry-content');
+if (textElement && window.location.pathname === '/') {
+    const text = textElement.innerText;
+    textElement.innerText = '';
+    let i = 0;
+    function typeWriter() {
+        if (i < text.length) {
+            textElement.innerHTML += text.charAt(i);
+            i++;
+            setTimeout(typeWriter, 30); 
+        }
+    }
+    typeWriter();
+}
+</script>
+
+<script>
+    let menu = document.getElementById('menu');
+    if (menu) {
+        
+        const scrollPosition = localStorage.getItem("menu-scroll-position");
+        if (scrollPosition) {
+            menu.scrollLeft = parseInt(scrollPosition, 10);
+        }
+        
+        menu.onscroll = function () {
+            localStorage.setItem("menu-scroll-position", menu.scrollLeft);
+        }
+    }
+
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener("click", function (e) {
+            e.preventDefault();
+            var id = this.getAttribute("href").substr(1);
+            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                document.querySelector(`[id='${decodeURIComponent(id)}']`).scrollIntoView({
+                    behavior: "smooth"
+                });
+            } else {
+                document.querySelector(`[id='${decodeURIComponent(id)}']`).scrollIntoView();
+            }
+            if (id === "top") {
+                history.replaceState(null, null, " ");
+            } else {
+                history.pushState(null, null, `#${id}`);
+            }
+        });
+    });
+
+</script>
+<script>
+    var mybutton = document.getElementById("top-link");
+    window.onscroll = function () {
+        if (document.body.scrollTop > 800 || document.documentElement.scrollTop > 800) {
+            mybutton.style.visibility = "visible";
+            mybutton.style.opacity = "1";
+        } else {
+            mybutton.style.visibility = "hidden";
+            mybutton.style.opacity = "0";
+        }
+    };
+
+</script>
+<script>
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+        const html = document.querySelector("html");
+        if (html.dataset.theme === "dark") {
+            html.dataset.theme = 'light';
+            localStorage.setItem("pref-theme", 'light');
+        } else {
+            html.dataset.theme = 'dark';
+            localStorage.setItem("pref-theme", 'dark');
+        }
+    })
+
+</script>
+</body>
+
+</html>
